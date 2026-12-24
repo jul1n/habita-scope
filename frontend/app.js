@@ -1138,10 +1138,9 @@ async function runSimulation(event) {
     event.preventDefault();
     
     const adults = parseInt(document.getElementById("sim-adults").value);
-    const children = parseInt(document.getElementById("sim-children").value);
+    const children = parseInt(document.getElementById("sim-children").value) || 0;
     const jeuneMenage = document.getElementById("sim-jeune-menage").checked;
     const handicap = document.getElementById("sim-handicap").checked;
-    const parentIsole = document.getElementById("sim-parent-isole").checked;
     const revenuFiscal = parseFloat(document.getElementById("sim-rfr").value);
     const codeCommune = document.getElementById("sim-commune").value;
     const typologie = document.getElementById("sim-typo").value;
@@ -1156,7 +1155,6 @@ async function runSimulation(event) {
         children,
         jeune_menage: jeuneMenage,
         handicap,
-        parent_isole: parentIsole,
         revenu_fiscal: revenuFiscal,
         code_commune: codeCommune,
         typologie

@@ -208,7 +208,7 @@
                                 <input type="number" id="sim-adults" min="1" value="1" required>
                             </div>
                             <div class="form-group">
-                                <label for="sim-children">Enfants</label>
+                                <label for="sim-children">Personnes à charge</label>
                                 <input type="number" id="sim-children" min="0" value="0">
                             </div>
                         </div>
@@ -216,15 +216,11 @@
                         <div class="checkbox-group">
                             <label class="checkbox-label">
                                 <input type="checkbox" id="sim-handicap">
-                                <span>Pers. en situation de handicap (Surclassement)</span>
+                                <span>Une personne du foyer a la carte mobilité inclusion « invalidité »</span>
                             </label>
                             <label class="checkbox-label">
                                 <input type="checkbox" id="sim-jeune-menage">
-                                <span>Jeune ménage (somme âges couple < 55 ans)</span>
-                            </label>
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="sim-parent-isole">
-                                <span>Famille monoparentale (Parent isolé)</span>
+                                <span>Couple dont la somme des âges ne dépasse pas 55 ans</span>
                             </label>
                         </div>
 
@@ -289,13 +285,14 @@
                         </div>
                         
                         <div class="ceilings-summary">
-                            <h5>Détails des plafonds calculés :</h5>
+                            <h5>Plafonds 2026, comparés au revenu fiscal de 2024 :</h5>
                             <ul>
                                 <li>Plafond PLAI : <span id="ceil-plai">-</span> €</li>
                                 <li>Plafond PLUS : <span id="ceil-plus">-</span> €</li>
                                 <li>Plafond PLS : <span id="ceil-pls">-</span> €</li>
                                 <li>Plafond LLI : <span id="ceil-lli">-</span> €</li>
                             </ul>
+                            <p>Résultat indicatif : la commission d'attribution décide.</p>
                         </div>
                     </div>
                 </div>

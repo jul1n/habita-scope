@@ -1,0 +1,5 @@
+*
+!backend
+!etl/plafonds_ressources.json
+**/__pycache__
+**/.env*

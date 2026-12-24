@@ -10,7 +10,7 @@ def run_grid_etl():
     print("=== STARTING GRID PROCESSING ETL ===")
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    sources_dir = os.path.abspath(os.path.join(script_dir, "../../Données sources"))
+    sources_dir = os.environ.get("SOURCES_DIR") or os.path.abspath(os.path.join(script_dir, "../../Données sources"))
     processed_dir = os.path.abspath(os.path.join(script_dir, "../processed"))
     geom_dir = os.path.join(processed_dir, "geometries")
     

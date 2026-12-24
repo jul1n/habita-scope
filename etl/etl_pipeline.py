@@ -45,10 +45,7 @@ def compute_max_rents(row):
         loyer_plai = 7.00
         loyer_plus = 7.85
     elif zone_sociale == 'Île-de-France hors Paris':
-        if zone_abc in ['A bis', 'Abis']:
-            loyer_plai = 7.00
-            loyer_plus = 7.85
-        elif zone_abc == 'A':
+        if zone_abc in ['A bis', 'Abis', 'A']:
             loyer_plai = 6.57
             loyer_plus = 7.40
         else: # B1/B2
@@ -70,7 +67,7 @@ def run_etl():
     
     # Paths relative to this script
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    sources_dir = os.path.abspath(os.path.join(script_dir, "../../Données sources"))
+    sources_dir = os.environ.get("SOURCES_DIR") or os.path.abspath(os.path.join(script_dir, "../../Données sources"))
     processed_dir = os.path.abspath(os.path.join(script_dir, "../processed"))
     
     os.makedirs(processed_dir, exist_ok=True)
@@ -103,12 +100,15 @@ def run_etl():
     df_abc = pd.concat([df_abc, pd.DataFrame(paris_rows)], ignore_index=True)
     
     # Determine Zone Sociale
+    with open(os.path.join(script_dir, "plafonds_ressources.json"), encoding="utf-8") as f:
+        limitrophes = set(json.load(f)["social"]["communes_limitrophes_paris"])
+
     def determine_zone_sociale(row):
         dep = row['departement']
         if dep == '75':
             return "Paris"
         elif dep in ['77', '78', '91', '92', '93', '94', '95']:
-            if row['zone_abc'] in ['A_bis', 'Abis']:
+            if row['code_commune'] in limitrophes:
                 return "Paris et communes limitrophes"
             else:
                 return "Île-de-France hors Paris"
