@@ -9,11 +9,13 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend source code
-COPY . .
+COPY backend/ .
+# Plafonds lus par main.py dans ../etl
+COPY etl/plafonds_ressources.json /etl/plafonds_ressources.json
 
 # Expose port
 EXPOSE 8000

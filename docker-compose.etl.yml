@@ -1,0 +1,5 @@
+# Ouvre la base à cet ordinateur seulement, le temps d'y charger les données (voir README).
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

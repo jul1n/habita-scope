@@ -1,0 +1,24 @@
+name: Essais
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image du serveur
+        run: docker build -t habita-backend -f backend/Dockerfile .
+      - name: Essais du calcul, dans l'image
+        run: docker run --rm habita-backend python -m unittest
+      - name: Démarrer le serveur et sa base
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+          docker compose up -d db backend
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/openapi.json > /dev/null && exit 0; sleep 2; done
+          docker compose logs backend
+          exit 1

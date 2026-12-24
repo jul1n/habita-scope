@@ -34,31 +34,44 @@ def get_db():
 # ----------------------------------------------------
 # Load resource ceilings JSON
 ceilings_file = os.path.abspath(os.path.join(backend_dir, "../etl/plafonds_ressources.json"))
-try:
-    with open(ceilings_file, 'r', encoding='utf-8') as f:
-        CEILINGS_DATA = json.load(f)
-except FileNotFoundError:
-    # Fallback to hardcoded values if file isn't created yet or missing
-    CEILINGS_DATA = {
-        "annee": 2024,
-        "social": {
-            "zone_sociale": "Ile-de-France",
-            "plafonds": {
-                "PLAI": {"1_personne": 14329, "2_personnes": 23371, "3_personnes": 30635, "4_personnes": 33534, "5_personnes": 39898, "6_personnes": 44899, "par_personne_supp": 4573},
-                "PLUS": {"1_personne": 26044, "2_personnes": 38952, "3_personnes": 46823, "4_personnes": 56532, "5_personnes": 66496, "6_personnes": 74832, "par_personne_supp": 8319},
-                "PLS": {"1_personne": 33857, "2_personnes": 50638, "3_personnes": 60870, "4_personnes": 73492, "5_personnes": 86445, "6_personnes": 97282, "par_personne_supp": 10815}
-            }
-        },
-        "intermediaire_lli": {
-            "zones": {
-                "A_bis": {"1_personne": 43475, "2_personnes": 64976, "3_personnes": 80816, "4_personnes": 93556, "5_personnes": 110753, "6_personnes": 124630, "par_personne_supp": 13886},
-                "A": {"1_personne": 43475, "2_personnes": 64976, "3_personnes": 80816, "4_personnes": 93556, "5_personnes": 110753, "6_personnes": 124630, "par_personne_supp": 13886},
-                "B1": {"1_personne": 35435, "2_personnes": 47321, "3_personnes": 56905, "4_personnes": 68699, "5_personnes": 80816, "6_personnes": 91078, "par_personne_supp": 10161},
-                "B2": {"1_personne": 31892, "2_personnes": 42588, "3_personnes": 51215, "4_personnes": 61830, "5_personnes": 72735, "6_personnes": 82043, "par_personne_supp": 9142},
-                "C": {"1_personne": 31892, "2_personnes": 42588, "3_personnes": 51215, "4_personnes": 61830, "5_personnes": 72735, "6_personnes": 82043, "par_personne_supp": 9142}
-            }
-        }
-    }
+with open(ceilings_file, 'r', encoding='utf-8') as f:
+    CEILINGS_DATA = json.load(f)
+
+CEILING_KEYS = ["1_personne", "2_personnes", "3_personnes", "4_personnes", "5_personnes", "6_personnes"]
+
+
+def ceiling(grid: dict, category: int) -> int:
+    """Plafond d'une catégorie de ménage ; au-delà de 6, on ajoute la majoration par personne."""
+    if category <= 6:
+        return grid[CEILING_KEYS[category - 1]]
+    return grid["6_personnes"] + (category - 6) * grid["par_personne_supp"]
+
+
+def social_zone(code_commune: str) -> str:
+    """Zone des plafonds HLM (arrêté du 29 juillet 1987), d'après le code INSEE."""
+    if code_commune.startswith("75") or code_commune in CEILINGS_DATA["social"]["communes_limitrophes_paris"]:
+        return "paris_limitrophes"
+    return "IDF" if code_commune[:2] in {"77", "78", "91", "92", "93", "94", "95"} else "province"
+
+
+def social_category(adults: int, children: int, jeune_menage: bool, handicap: bool) -> int:
+    """Catégorie de ménage HLM : personne seule avec enfant, jeune ménage et handicap sont surclassés, sans cumul."""
+    persons = adults + children
+    category = persons
+    if adults == 1 and children > 0:
+        category = persons + 1  # personne seule + 1 à charge = catégorie 3
+    elif adults == 2 and children == 0 and jeune_menage:
+        category = 3
+    if handicap and persons <= 5:
+        category = max(category, persons + 1)
+    return category
+
+
+def lli_category(adults: int, children: int) -> int:
+    """Logement intermédiaire : personne seule, couple, puis une catégorie par personne à charge."""
+    dependents = children + max(0, adults - 2)
+    return 2 + dependents if dependents else adults
+
 
 # ----------------------------------------------------
 # PYDANTIC MODEL SCHEMAS
@@ -97,9 +110,8 @@ class CommuneDetail(CommuneLight):
 class SimulationInput(BaseModel):
     adults: int = Field(..., ge=1, description="Nombre d'adultes")
     children: int = Field(0, ge=0, description="Nombre d'enfants")
-    jeune_menage: bool = Field(False, description="Jeune ménage (couple sans enfant somme âges < 55 ans)")
-    handicap: bool = Field(False, description="Personne en situation de handicap (surclassement)")
-    parent_isole: bool = Field(False, description="Parent isolé (famille monoparentale)")
+    jeune_menage: bool = Field(False, description="Jeune ménage (couple sans enfant somme des âges de 55 ans au plus)")
+    handicap: bool = Field(False, description="Personne en situation de handicap (surclassement, sans cumul)")
     revenu_fiscal: float = Field(..., ge=0, description="Revenu Fiscal de Référence annuel en €")
     code_commune: str = Field(..., description="Code INSEE de la commune souhaitée")
     typologie: str = Field("T2", pattern=r"^[Tt][1-5]\+?$", description="Typologie recherchée (T1, T2, T3, T4, T5+)")
@@ -262,82 +274,28 @@ def simulate_eligibility(input_data: SimulationInput, db: Session = Depends(get_
         
     commune_dict = row_to_dict(commune)
     zone_abc = commune_dict['zone_abc'] or "B1"
-    zone_sociale = commune_dict.get('zone_sociale', 'Province')
-    
-    # 2. Determine Household Category index (1 to 6+)
-    # Base size of household
-    household_size = input_data.adults + input_data.children
-    
-    # Base category mapping
-    category = 1
-    if input_data.adults == 1 and input_data.children == 0:
-        category = 1
-    elif input_data.adults == 2 and input_data.children == 0:
-        # HLM Rules: young couple without child is category 3
-        if input_data.jeune_menage:
-            category = 3
-        else:
-            category = 2
-    else:
-        # Parents isolés (monoparental) or standard couples
-        # Category 3: 3 persons (or 2 persons + 1 child)
-        # Category 4: 4 persons
-        # Category 5: 5 persons
-        # Category 6: 6 persons
-        # Category > 6: 6 + additional
-        category = min(6, household_size)
-        if household_size > 6:
-            category = household_size
-            
-    # Handicap surclass card rules
-    if input_data.handicap:
-        category += 1
-        
-    # 3. Lookup HLM (Social) Ceilings
-    is_idf = (zone_sociale != "Province")
-    social_grid_key = "IDF" if is_idf else "province"
-    social_ceilings = CEILINGS_DATA['social']['zones'][social_grid_key]
-    
-    def get_social_ceiling(grid_name, cat):
-        grid = social_ceilings[grid_name]
-        if cat <= 6:
-            cat_keys = ["1_personne", "2_personnes", "3_personnes", "4_personnes", "5_personnes", "6_personnes"]
-            return grid[cat_keys[cat - 1]]
-        else:
-            # Over 6 persons
-            excess = cat - 6
-            return grid["6_personnes"] + excess * grid["par_personne_supp"]
-            
-    plai_max = get_social_ceiling("PLAI", category)
-    plus_max = get_social_ceiling("PLUS", category)
-    pls_max = get_social_ceiling("PLS", category)
-    
-    # 4. Lookup LLI (Intermediate) Ceilings
-    # Clean LLI zone key (A_bis / A / B1 / B2 / C)
-    lli_zone_key = zone_abc.replace(" ", "_")
-    if lli_zone_key not in CEILINGS_DATA['intermediaire_lli']['zones']:
-        # Fallback to A if not matched
-        lli_zone_key = "A"
-        
-    lli_grid = CEILINGS_DATA['intermediaire_lli']['zones'][lli_zone_key]
-    
-    def get_lli_ceiling(grid, cat):
-        if cat <= 6:
-            cat_keys = ["1_personne", "2_personnes", "3_personnes", "4_personnes", "5_personnes", "6_personnes"]
-            return grid[cat_keys[cat - 1]]
-        else:
-            excess = cat - 6
-            return grid["6_personnes"] + excess * grid["par_personne_supp"]
-            
-    lli_max = get_lli_ceiling(lli_grid, category)
-    
-    # 5. Evaluate Eligibility
+
+    # 2. Plafonds du logement social, selon la zone et la composition du ménage
+    social_ceilings = CEILINGS_DATA['social']['zones'][social_zone(input_data.code_commune.zfill(5))]
+    category = social_category(input_data.adults, input_data.children, input_data.jeune_menage, input_data.handicap)
+    plai_max = ceiling(social_ceilings["PLAI"], category)
+    plus_max = ceiling(social_ceilings["PLUS"], category)
+    pls_max = ceiling(social_ceilings["PLS"], category)
+
+    # 3. Plafonds du logement intermédiaire (zones A bis, A, B1, B2, C)
+    lli_zones = CEILINGS_DATA['intermediaire_lli']['zones']
+    lli_zone = re.sub(r"[^A-C12]", "", zone_abc.upper().replace("BIS", ""))
+    if "BIS" in zone_abc.upper():
+        lli_zone = "A_bis"
+    lli_max = ceiling(lli_zones.get(lli_zone, lli_zones["C"]), lli_category(input_data.adults, input_data.children))
+
+    # 4. Evaluate Eligibility
     eligible_plai = input_data.revenu_fiscal <= plai_max
     eligible_plus = input_data.revenu_fiscal <= plus_max
     eligible_pls = input_data.revenu_fiscal <= pls_max
     eligible_lli = input_data.revenu_fiscal <= lli_max
     
-    # 6. Analyze typologies availability
+    # 5. Analyze typologies availability
     # T1 to T5+
     typo_search = input_data.typologie.lower().replace('+', '_plus')
     typo_col = f"logements_{typo_search}"
@@ -354,7 +312,7 @@ def simulate_eligibility(input_data: SimulationInput, db: Session = Depends(get_
     else:
         disponibilite = "Très faible ou Aucun logement de ce type enregistré"
         
-    # 7. Generate Comment
+    # 6. Generate Comment
     comment_parts = []
     if eligible_plai:
         comment_parts.append("Votre revenu vous rend éligible aux logements très sociaux (PLAI), destinés aux ménages en situation de précarité.")
@@ -365,10 +323,12 @@ def simulate_eligibility(input_data: SimulationInput, db: Session = Depends(get_
     elif eligible_lli:
         comment_parts.append("Vous n'êtes pas éligible au logement social classique, mais vos revenus vous permettent d'accéder au Logement Locatif Intermédiaire (LLI).")
     else:
-        comment_parts.append("Vos revenus dépassent les plafonds réglementaires pour le logement social et intermédiaire en Île-de-France.")
+        comment_parts.append("Vos revenus dépassent les plafonds réglementaires pour le logement social et intermédiaire dans cette commune.")
         
-    tension = commune_dict['ratio_demandes_attributions']
-    if tension > 15:
+    tension = commune_dict['ratio_demandes_attributions'] or 0
+    if not tension:
+        comment_parts.append("Le nombre de demandes par attribution n'est pas connu pour cette commune.")
+    elif tension > 15:
         comment_parts.append(f"Attention, la commune de {commune_dict['nom_commune']} est en zone de très forte tension ({tension:.1f} demandes pour 1 attribution). Le délai d'attente réel sera probablement très long.")
     elif tension > 5:
         comment_parts.append(f"La tension est modérée sur cette commune ({tension:.1f} demandes pour 1 attribution).")
