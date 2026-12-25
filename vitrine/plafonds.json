@@ -1,0 +1,180 @@
+{
+  "annee": 2026,
+  "applicable_du": "2026-01-01",
+  "revenus": "revenu fiscal de référence de 2024 (avis d'impôt reçu en 2025)",
+  "sources": [
+    "https://bofip.impots.gouv.fr/doctrine/BOI-BAREME-000017",
+    "https://www.actionlogement.fr/sites/default/files/2026-01/20260109_Plafonds-ressources-locatifs_Janv26.pdf"
+  ],
+  "social": {
+    "communes_limitrophes_paris": {
+      "92012": "Boulogne-Billancourt",
+      "92024": "Clichy",
+      "92040": "Issy-les-Moulineaux",
+      "92044": "Levallois-Perret",
+      "92046": "Malakoff",
+      "92049": "Montrouge",
+      "92051": "Neuilly-sur-Seine",
+      "92062": "Puteaux",
+      "92064": "Saint-Cloud",
+      "92073": "Suresnes",
+      "92075": "Vanves",
+      "93001": "Aubervilliers",
+      "93006": "Bagnolet",
+      "93045": "Les Lilas",
+      "93048": "Montreuil",
+      "93055": "Pantin",
+      "93061": "Le Pré-Saint-Gervais",
+      "93066": "Saint-Denis",
+      "93070": "Saint-Ouen-sur-Seine",
+      "94018": "Charenton-le-Pont",
+      "94033": "Fontenay-sous-Bois",
+      "94037": "Gentilly",
+      "94041": "Ivry-sur-Seine",
+      "94042": "Joinville-le-Pont",
+      "94043": "Le Kremlin-Bicêtre",
+      "94052": "Nogent-sur-Marne",
+      "94067": "Saint-Mandé",
+      "94069": "Saint-Maurice",
+      "94080": "Vincennes"
+    },
+    "zones": {
+      "paris_limitrophes": {
+        "PLAI": {
+          "1_personne": 14811,
+          "2_personnes": 24140,
+          "3_personnes": 31643,
+          "4_personnes": 34637,
+          "5_personnes": 41203,
+          "6_personnes": 46369,
+          "par_personne_supp": 5166
+        },
+        "PLUS": {
+          "1_personne": 26920,
+          "2_personnes": 40233,
+          "3_personnes": 52740,
+          "4_personnes": 62968,
+          "5_personnes": 74919,
+          "6_personnes": 84304,
+          "par_personne_supp": 9394
+        },
+        "PLS": {
+          "1_personne": 34996,
+          "2_personnes": 52303,
+          "3_personnes": 68562,
+          "4_personnes": 81858,
+          "5_personnes": 97395,
+          "6_personnes": 109595,
+          "par_personne_supp": 12212
+        }
+      },
+      "IDF": {
+        "PLAI": {
+          "1_personne": 14811,
+          "2_personnes": 24140,
+          "3_personnes": 29018,
+          "4_personnes": 31860,
+          "5_personnes": 37719,
+          "6_personnes": 42444,
+          "par_personne_supp": 4727
+        },
+        "PLUS": {
+          "1_personne": 26920,
+          "2_personnes": 40233,
+          "3_personnes": 48362,
+          "4_personnes": 57930,
+          "5_personnes": 68577,
+          "6_personnes": 77171,
+          "par_personne_supp": 8598
+        },
+        "PLS": {
+          "1_personne": 34996,
+          "2_personnes": 52303,
+          "3_personnes": 62871,
+          "4_personnes": 75309,
+          "5_personnes": 89150,
+          "6_personnes": 100322,
+          "par_personne_supp": 11177
+        }
+      },
+      "province": {
+        "PLAI": {
+          "1_personne": 12870,
+          "2_personnes": 18753,
+          "3_personnes": 22551,
+          "4_personnes": 25092,
+          "5_personnes": 29359,
+          "6_personnes": 33086,
+          "par_personne_supp": 3689
+        },
+        "PLUS": {
+          "1_personne": 23403,
+          "2_personnes": 31254,
+          "3_personnes": 37584,
+          "4_personnes": 45374,
+          "5_personnes": 53376,
+          "6_personnes": 60156,
+          "par_personne_supp": 6710
+        },
+        "PLS": {
+          "1_personne": 30424,
+          "2_personnes": 40630,
+          "3_personnes": 48859,
+          "4_personnes": 58986,
+          "5_personnes": 69389,
+          "6_personnes": 78203,
+          "par_personne_supp": 8723
+        }
+      }
+    }
+  },
+  "intermediaire_lli": {
+    "zones": {
+      "A_bis": {
+        "1_personne": 44344,
+        "2_personnes": 66276,
+        "3_personnes": 86878,
+        "4_personnes": 103727,
+        "5_personnes": 123415,
+        "6_personnes": 138874,
+        "par_personne_supp": 15471
+      },
+      "A": {
+        "1_personne": 44344,
+        "2_personnes": 66276,
+        "3_personnes": 79666,
+        "4_personnes": 95427,
+        "5_personnes": 112968,
+        "6_personnes": 127122,
+        "par_personne_supp": 14164
+      },
+      "B1": {
+        "1_personne": 36144,
+        "2_personnes": 48268,
+        "3_personnes": 58043,
+        "4_personnes": 70073,
+        "5_personnes": 82432,
+        "6_personnes": 92900,
+        "par_personne_supp": 10364
+      },
+      "B2": {
+        "1_personne": 32530,
+        "2_personnes": 43439,
+        "3_personnes": 52239,
+        "4_personnes": 63066,
+        "5_personnes": 74189,
+        "6_personnes": 83611,
+        "par_personne_supp": 9325
+      },
+      "C": {
+        "1_personne": 32530,
+        "2_personnes": 43439,
+        "3_personnes": 52239,
+        "4_personnes": 63066,
+        "5_personnes": 74189,
+        "6_personnes": 83611,
+        "par_personne_supp": 9325
+      }
+    }
+  }
+}
